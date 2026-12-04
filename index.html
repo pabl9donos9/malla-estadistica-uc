@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Malla Interactiva Estadística</title>
+    <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+
+    <header class="header-institucional">
+        <img src="assets/logo-uc.png" alt="Escudo UC">
+        <div class="header-text">
+            <div>Pontificia Universidad Católica De Chile</div>
+            <div>Facultad De Matemáticas</div>
+            <div>Consejerías Académicas</div>
+            <div>2026</div>
+        </div>
+    </header>
+
+    <main>
+        <h1>Malla Curricular Interactiva - Estadística</h1>
+
+        <section class="academic-summary" id="academic-summary" aria-label="Resumen académico">
+            <article class="summary-card summary-card-ppa" id="summary-card-ppa">
+                <div class="summary-card-top">
+                    <span class="summary-label">PPA Actual</span>
+                    <button
+                        type="button"
+                        class="summary-info-chip"
+                        id="btn-ppa-info"
+                        title="Fórmula oficial: Σ(Nota × Créditos) / Σ(Créditos). Incluye todos los intentos con nota (aprobados y reprobados); excluye retiros y ramos sin nota."
+                        aria-label="Ver cómo se calcula el PPA"
+                    >Σ(N×C)/ΣC</button>
+                </div>
+                <div class="summary-value" id="summary-ppa-value">—</div>
+                <div class="summary-detail" id="summary-ppa-detail">Ingresa notas (1,0 a 7,0) para calcularlo</div>
+            </article>
+
+            <article class="summary-card summary-card-progress" id="summary-card-progress">
+                <div class="summary-card-top">
+                    <span class="summary-label">Progreso de Carrera</span>
+                    <span class="summary-badge summary-badge-progress" id="summary-progress-pct">0%</span>
+                </div>
+                <div class="summary-value" id="summary-progress-credits">0 <span class="summary-value-sub">/ 500 cr.</span></div>
+                <div
+                    class="summary-progress-track"
+                    id="summary-progress-bar"
+                    role="progressbar"
+                    aria-label="Porcentaje de créditos aprobados"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow="0"
+                >
+                    <div class="summary-progress-fill" id="summary-progress-fill"></div>
+                </div>
+                <div class="summary-detail" id="summary-progress-detail">0 de 48 ramos aprobados</div>
+            </article>
+
+            <article class="summary-card summary-card-retiro" id="summary-card-retiro">
+                <div class="summary-card-top">
+                    <span class="summary-label">Retiro Único</span>
+                    <span class="summary-badge summary-badge-available" id="summary-retiro-badge">Disponible</span>
+                </div>
+                <div class="summary-value" id="summary-retiro-value">0 <span class="summary-value-sub">/ 1</span></div>
+                <div class="summary-detail" id="summary-retiro-detail">Máx. 1 en la carrera · No cuenta al PPA</div>
+            </article>
+        </section>
+
+        <div class="leyenda" aria-label="Leyenda de flechas y conexiones">
+            <span class="leyenda-titulo">Al pasar el mouse o tocar un ramo:</span>
+            <span class="leg-item leg-pre">Pre-requisitos (antes)</span>
+            <span class="leg-item leg-post">Ramos que desbloquea</span>
+            <span class="leg-item leg-co">Co-requisitos (mismo sem. o antes)</span>
+            <span class="leg-item leg-err">Error / incumplido</span>
+        </div>
+
+        <div class="controles" id="controles-div">
+            <button class="btn btn-primary" id="btn-add-sem">+ Agregar Semestre</button>
+            <button
+                class="btn btn-arrows"
+                id="btn-toggle-arrows"
+                aria-pressed="false"
+                title="Muestra todas las conexiones de la malla con líneas suaves en segundo plano; al enfocar un ramo se intensifican las suyas"
+            >↗ Mostrar todas las flechas</button>
+            <button class="btn btn-secondary" id="btn-export-backup" title="Descargar tu progreso en un archivo JSON">⬇ Exportar respaldo</button>
+            <button class="btn btn-secondary" id="btn-import-backup" title="Restaurar un archivo de respaldo JSON">⬆ Importar respaldo</button>
+            <button class="btn btn-danger" id="btn-reset">↺ Reiniciar Malla</button>
+            <input type="file" id="input-import-backup" accept=".json,application/json" hidden>
+        </div>
+
+        <div class="autosave-bar" aria-live="polite">
+            <span class="autosave-status" id="autosave-status"></span>
+        </div>
+
+        <div class="focus-banner" id="focus-banner" hidden aria-live="polite">
+            <span class="focus-banner-icon" aria-hidden="true">📌</span>
+            <span class="focus-banner-text" id="focus-banner-text"></span>
+            <button type="button" class="focus-banner-clear" id="btn-clear-focus" aria-label="Limpiar foco del ramo">✕ Limpiar foco</button>
+        </div>
+
+        <div class="mobile-board-hint" aria-hidden="true">
+            <span>⇄ Desliza para ver todos los semestres</span>
+            <span class="mobile-board-hint-sep">·</span>
+            <span>Toca un ramo para ver sus flechas</span>
+        </div>
+
+        <div class="board-container" id="scroll-container">
+            <div class="board-wrapper">
+                <svg id="arrows-svg" class="arrows-svg"></svg>
+                <div class="board" id="board"></div>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="opr-modal" role="dialog" aria-modal="true" aria-labelledby="opr-modal-title">
+        <div class="modal-content modal-opr">
+            <div class="modal-header">
+                <div class="opr-modal-heading">
+                    <span id="opr-modal-title">📚 Seleccionar Optativo de Profundización</span>
+                    <div class="opr-modal-subtitle" id="opr-modal-subtitle"></div>
+                </div>
+                <button type="button" class="close-modal" id="close-modal" title="Cerrar" aria-label="Cerrar selector de OPR">✖</button>
+            </div>
+            <div class="opr-disclaimer" id="opr-disclaimer">
+                <strong>💡 Importante:</strong> La oferta de los Optativos de Profundización (OPR) depende exclusivamente del semestre y de la disponibilidad de los docentes. Los cursos destacados corresponden a los confirmados para el próximo semestre; el resto son opciones históricas de referencia.
+            </div>
+            <div class="opr-toolbar">
+                <div class="opr-search-box">
+                    <span class="opr-search-icon" aria-hidden="true">🔍</span>
+                    <input
+                        type="text"
+                        id="opr-search-input"
+                        class="opr-search-input"
+                        placeholder="Buscar por nombre o sigla (ej. EYP2427, Minería, IA)..."
+                        autocomplete="off"
+                        aria-label="Buscar OPR por nombre o sigla"
+                    >
+                    <button type="button" class="opr-search-clear" id="opr-search-clear" title="Limpiar búsqueda" aria-label="Limpiar búsqueda" hidden>✕</button>
+                </div>
+                <div class="opr-filter-row">
+                    <div class="opr-filter-group" role="group" aria-label="Filtrar lista de OPR">
+                        <button type="button" class="opr-filter-btn" id="opr-filter-confirmed" data-filter="confirmados" aria-pressed="false">
+                            ★ Solo confirmados <span class="opr-filter-count" id="opr-count-confirmed">0</span>
+                        </button>
+                        <button type="button" class="opr-filter-btn is-active" id="opr-filter-all" data-filter="todos" aria-pressed="true">
+                            Todos los históricos <span class="opr-filter-count" id="opr-count-all">0</span>
+                        </button>
+                    </div>
+                    <span class="opr-results-summary" id="opr-results-summary" aria-live="polite"></span>
+                </div>
+            </div>
+            <button type="button" class="btn btn-danger btn-clear-opr" id="btn-clear-opr" hidden>Borrar selección (Volver a OPR Genérico)</button>
+            <div class="opr-list" id="opr-list"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="dialog-modal" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+        <div class="modal-content modal-dialog">
+            <div class="modal-header">
+                <span id="dialog-title">Confirmar acción</span>
+                <button type="button" class="close-modal" id="close-dialog-modal" title="Cerrar" aria-label="Cerrar ventana">✖</button>
+            </div>
+            <p class="dialog-message" id="dialog-message"></p>
+            <div class="dialog-detail" id="dialog-detail"></div>
+            <div class="dialog-actions">
+                <button class="btn btn-secondary" id="dialog-btn-cancel">Cancelar</button>
+                <button class="btn btn-primary" id="dialog-btn-confirm">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="datos/opr-catalogo.js"></script>
+    <script src="datos/malla-base.js"></script>
+    <script src="js/estado.js"></script>
+    <script src="js/logica-malla.js"></script>
+    <script src="js/flechas.js"></script>
+    <script src="js/tablero.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
